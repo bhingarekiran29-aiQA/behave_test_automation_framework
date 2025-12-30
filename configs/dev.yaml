@@ -1,0 +1,4 @@
+browser: chrome
+headless: false
+base_url: https://practicetestautomation.com/
+implicit_wait: 10

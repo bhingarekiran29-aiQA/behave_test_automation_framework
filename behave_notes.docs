@@ -1,0 +1,252 @@
+BEHAVE NOTES
+What Are Tags in Behave?
+	Tags are labels starting with @ that you can attach to:
+    o	Feature
+    o	Scenario
+    o	Scenario Outline
+	Behave tags help classify and selectively execute tests based on purpose, environment, or priority, making automation scalable and 
+CI-friendly.
+	Behave does NOT have “inbuilt” tags like JUnit/TestNG (@Test, @Before, etc.). Behave treats all tags as user-defined labels.
+	Best Practices
+    o	Keep tags simple and meaningful
+    o	Don’t over-tag
+    o	Use tags heavily in CI
+    o	Avoid hardcoding execution logic
+1.	Basic / Execution Tags
+    a.	@smoke - Quick health check tests.
+    @smoke
+    Scenario: Verify login page loads
+    behave –tags=smoke
+    b.	@regression - Full test suite.
+    c.	@sanity - Small focused verification after bug fix. (Verify dashboard loads.)
+2.	Environment Tags - @dev, @qa, @prod
+3.	Browser Tags (Optional but Useful) - @chrome, @firefox
+    a.	Environment.py should be updated as below. 
+        def before_scenario(context, scenario):
+            if "firefox" in scenario.tags:
+                context.browser = "firefox"
+4.	Negative / Positive Flow Tags - @positive, @negative
+5.	Work-in-Progress / Control Tags - @wip, @skip- To temporarily skip execution.
+    a.	Environment.py should be updated as below. 
+        def before_scenario(context, scenario):
+            if "skip" in scenario.tags:
+                scenario.skip("Skipped by tag")
+6.	Priority Tags - @p0, @p1 - Good for release-based execution.
+7.	API / UI / Integration Tags - @ui, @api, @integration
+8.	Tag at Feature Level – All scenarios inside inherit these tags.
+    @regression @ui
+    Feature: Login Feature
+9.	AND / OR / NOT Tag Expressions
+    a.	AND: behave --tags=smoke --tags=ui
+    b.	OR: behave --tags=smoke,regression
+    c.	NOT: behave --tags=~wip
+
+What Are Hooks in Behave?
+	Hooks are special functions provided by Behave that run automatically at specific points in the test lifecycle.
+	They are defined only in: features/environment.py
+	Behave Test Lifecycle (Big Picture)
+before_all   Used for one-time global setup.( Load environment variables, read config
+└── before_feature
+└── before_scenario
+           └── before_step
+                STEP
+           └── after_step
+      └── after_scenario
+ └── after_feature
+after_all  Close reports, Cleanup resources
+ 
+
+Interview Questions: 
+1.	Why are locators defined as tuples?
+Because Selenium expects locator strategy and value separately, and tuples allow clean unpacking using *locator.
+2.	What should go into BasePage?
+Common actions like click, send_keys, wait methods, and driver reference.
+3.	Where should browser initialization happen?
+In Behave hooks, typically inside before_scenario().
+4.	What is a Browser Factory?
+A design pattern used to create browser instances based on configuration without hardcoding browser logic.
+5.	Can tags be accessed in code?
+Yes, using scenario.tags or feature.tags inside hooks.
+6.	How do tags and hooks work together?
+Tags label tests, and hooks read those tags to apply conditional logic during execution.
+7.	Why is Behave suitable for large projects?
+Because it separates business logic, test logic, and execution control using feature files, POM, tags, and hooks.
+8.	We can handle this in a clean, scalable, and interview-ready way using environment variables, config files, and tags.
+“I manage multiple environments using environment-specific config files and a TEST_ENV variable. 
+Tests can be selectively executed using tags, and I optionally skip scenarios that don’t match the current environment. 
+This ensures environment safety and maintainability.”
+a.	Use a Config File per Environment
+b.	Specify Environment at Runtime - Use an environment variable called TEST_ENV: set TEST_ENV=qa
+c.	Load Config Dynamically in environment.py
+d.	Execute Specific Tests Using Tags
+i.	export TEST_ENV=qa
+ii.	behave --tags=@qa
+e.	Skip Tests in Wrong Environment (Optional)
+9.	There are multiple correct ways to execute only a specific scenario in Behave.
+“I usually execute a specific scenario using a unique tag, as it’s stable, readable, and works well with CI pipelines. 
+For quick debugging, I may also use scenario name or line number.”
+a.	behave -n "Login with valid credentials"
+b.	behave features/login.feature:12   Runs the scenario starting at line 12
+10.	Using allure report. 
+“I integrated Allure with Behave using the Allure formatter, attached screenshots on failures via hooks, and added environment metadata 
+for better traceability.”
+a.	pip install allure-behave
+b.	behave -f allure_behave.formatter:AllureFormatter -o allure-results
+c.	This creates allure-results/ folder. 
+d.	allure serve allure-results – This will generate the allure report as html and open in browser. 
+e.	update step definition file with allure reports capabilities
+f.	Attach Screenshot on Failure, update environment.py file
+g.	Add Environment Info to Allure Report
+
+Python API Automation interview questions
+1.	What is the requests library?
+requests is a Python HTTP client library used to send HTTP requests like GET, POST, PUT, PATCH, and DELETE and to validate responses.
+2.	How do you send a GET request using requests?
+import requests
+response = requests.get("https://api.example.com/users")
+3.	How do you pass query parameters?
+params = {"page": 1}
+requests.get(url, params=params)
+4.	How do you send a POST request with JSON body?
+payload = {"username": "admin"}
+requests.post(url, json=payload)
+5.	Difference between data and json?
+data → form-encoded
+json → automatically serializes to JSON and sets Content-Type
+6.	How do you send headers?
+headers = {"Authorization": "Bearer token"}
+requests.get(url, headers=headers)
+7.	How do you handle authentication?
+requests.get(url, auth=("user", "pass"))
+8.	How do you validate response status and body?
+assert response.status_code == 200
+assert response.json()["id"] == 1
+9.	How do you parse JSON response?
+response.json()
+10.	How do you handle path parameters?
+url = f"/users/{user_id}"
+11.	How do you make requests reusable?
+Create a generic request method using requests.request() and wrap it with HTTP-specific methods.
+12.	Why use requests.request() instead of requests.get()?
+It avoids duplication and supports dynamic HTTP methods in a single reusable function.
+13.	How do you handle timeouts?
+requests.get(url, timeout=10)
+14.	How do you handle retries?
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+15.	How do you validate response schema?
+Use jsonschema to validate API contracts.
+from jsonschema import validate
+validate(instance=response.json(), schema=schema)
+16.	How do you share API response between steps?
+Store it in Behave context.  context.response = response
+17.	How do you chain APIs?
+context.user_id = response.json()["id"]
+18.	How do you handle non-JSON responses?
+response.text
+19.	How do you handle SSL errors?
+requests.get(url, verify=False)
+20.	How do you attach API response to Allure?
+allure.attach(
+    response.text,
+    name="API Response",
+    attachment_type=allure.attachment_type.JSON
+)
+21. how to run any specific feature file
+behave path/to/feature_file.feature
+behave features/api/login_api.feature
+behave features/api/login_api.feature --tags=@api
+behave features/api/login_api.feature --name "Valid login via API"
+
+
+🎯 How to Explain Your Automation Framework (3–4 Years Experience)
+1️⃣ High-Level Overview (Start Here)
+
+“I’ve designed and maintained a hybrid automation framework using Python, supporting both UI automation with Selenium + Behave and 
+API automation using requests.
+The framework is modular, environment-driven, CI/CD enabled with Azure DevOps, and supports advanced reporting using Allure.”
+
+2️⃣ Architecture & Design (This Shows Seniority)
+“The framework follows a layered architecture:
+    Feature layer for BDD scenarios
+    Step definition layer for test logic
+    Utility layer for reusable components like browser factory and API client
+    Config layer for environment management
+    Hooks layer for setup, teardown, retries, and tagging logic”
+
+3️⃣ UI Automation Design (Important)
+“For UI automation, I follow the Page Object Model (POM).
+Each page has:
+    Centralized locators
+    Reusable action methods
+    Inheritance from a BasePage that handles waits, clicks, and driver access”
+
+
+4️⃣ API Automation Design (This Is Your Strength 🔥)
+“For API automation, I built a custom reusable API client on top of the requests package.”
+Supports GET, POST, PUT, PATCH, DELETE
+
+Accepts: Headers, Query params, Path params, Auth (Basic / Token-based), Request body
+Centralized retry mechanism using urllib3 Retry
+Timeout handling
+Environment-based base URLs
+“This ensures step definitions remain clean and focused on validation.”
+
+5️⃣ Data Management (Important for Seniors)
+“Test data is managed using:
+.env files for credentials and secrets
+JSON files for payloads
+Scenario Outline for BDD-driven data”
+
+Mention:
+No hardcoded secrets
+.env.example for documentation
+
+6️⃣ Environment Handling (This Shows Real Experience)
+“The framework supports dev, qa, and prod environments.
+Environment selection is controlled via:
+Command-line arguments
+Azure DevOps pipeline variables
+Config loader logic in hooks”
+
+Example:
+behave --tags=@smoke -D env=qa
+
+7️⃣ Hooks & Tag Management (Advanced)
+“I use Behave hooks extensively:
+    before_all for config loading
+    before_scenario for browser/API setup
+    Conditional execution using tags like @skip, @api, @smoke
+    Screenshot capture and response attachment on failure”
+
+8️⃣ Reporting & Debugging (Critical)
+“All tests generate Allure reports, which include:
+    Step-wise execution
+    API request and response attachments
+    Screenshots for UI failures
+    Environment and execution metadata”
+
+9️⃣ CI/CD Integration (Big Differentiator)
+“The framework is fully integrated with Azure DevOps CI/CD:
+    Triggered on commits
+    Environment-specific execution
+    Tag-based test selection
+    Allure results published as build artifacts”
+
+🔁 Common Follow-up Questions & Smart Answers
+Q: How do you handle flaky tests?
+“Retries are handled at the HTTP client level for APIs and with explicit waits for UI. Flaky scenarios are identified using Allure trends.”
+
+Q: How do you ensure scalability?
+“By keeping business logic out of step definitions, centralizing utilities, and making execution environment-driven.”
+
+Q: How do you debug failures?
+“Using Allure attachments, logs, screenshots, and environment-specific configurations.”
+
+Q: Why Behave over pytest?
+“Behave is ideal for stakeholder-readable tests, while pytest is faster. I’ve worked with both and choose based on project needs.”
+
+🔥 30-Second Summary (Memorize This)
+“It’s a Python-based hybrid automation framework using Behave, Selenium, and requests, 
+supporting UI and API automation with reusable components, environment-based execution, 
+CI/CD integration in Azure DevOps, and rich Allure reporting.”
